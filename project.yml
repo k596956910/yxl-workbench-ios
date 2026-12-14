@@ -1,0 +1,43 @@
+# XcodeGen 配置文件 —— 一行命令生成 Xcode 工程，不用手动维护 .pbxproj
+# 云编译流程见 .github/workflows/build.yml
+name: YXLWorkbench
+
+options:
+  bundleIdPrefix: com.yxl
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  PRODUCT_NAME: 银响力工作台
+  MARKETING_VERSION: 1.0.0        # 显示版本号，升级壳时改这里
+  CURRENT_PROJECT_VERSION: 1
+  CODE_SIGNING_ALLOWED: NO         # 编译无签名 IPA，用 SideStore 签
+  CODE_SIGNING_REQUIRED: NO
+  IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  YXLWorkbench:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.yxl.workbench.shell
+      INFOPLIST:
+        # 关键配置都在这里，不用单独 Info.plist 文件
+        CFBundleDisplayName: 银响力工作台
+        CFBundleName: YXLWorkbench
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}              # iOS 15+ 系统默认启动屏，不依赖 storyboard
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # 摄像头权限（京东清点扫码）
+        NSCameraUsageDescription: 扫商品条码需要用到摄像头
+        # 允许 http 局域网地址（auto 有时走 3789）和自签 https
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
