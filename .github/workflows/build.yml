@@ -1,0 +1,47 @@
+# 云编译：GitHub 免费提供的 Mac 上把源码编译成无签名 IPA
+# 用法：把代码推到 GitHub 后，在这个文件页面点「Run workflow」→ 跑完在 Artifacts 下载 IPA
+name: 编译银响力工作台 IPA
+
+on:
+  workflow_dispatch:          # 手动触发（推荐）
+  push:
+    tags:
+      - 'v*'                  # 打 tag 也自动编译
+
+jobs:
+  build:
+    runs-on: macos-14         # GitHub 免费 macOS 机器，不用自己的 Mac
+    steps:
+      - name: 取代码
+        uses: actions/checkout@v4
+
+      - name: 装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate --spec project.yml
+
+      - name: 编译（无签名）
+        run: |
+          xcodebuild -project YXLWorkbench.xcodeproj \
+            -scheme YXLWorkbench \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: 打包成 IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/YXLWorkbench.app Payload/
+          zip -qry YXLWorkbench.ipa Payload
+          ls -lh YXLWorkbench.ipa
+
+      - name: 提供下载（保留 90 天）
+        uses: actions/upload-artifact@v4
+        with:
+          name: YXLWorkbench-IPA
+          path: YXLWorkbench.ipa
+          retention-days: 90
